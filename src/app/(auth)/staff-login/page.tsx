@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SpacemanLoader } from "@/components/shared/spaceman-loader";
 
 export default function StaffLoginPage() {
   return (
@@ -22,7 +22,14 @@ export default function StaffLoginPage() {
         </p>
       }
     >
-      <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
+      <Suspense
+        fallback={
+          <SpacemanLoader
+            variant="compact"
+            label="Preparing staff portal sign in..."
+          />
+        }
+      >
         <LoginForm staffOnly />
       </Suspense>
     </AuthShell>

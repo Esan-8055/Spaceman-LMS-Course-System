@@ -174,7 +174,7 @@ export function VideoLessonPlayer({
                     href="/subscription"
                     className={cn(
                       buttonVariants({ variant: "default" }),
-                      "shrink-0"
+                      "w-full shrink-0 justify-center sm:w-auto"
                     )}
                   >
                     <Lock className="h-4 w-4" />
@@ -186,7 +186,7 @@ export function VideoLessonPlayer({
                     variant={isCompleted ? "secondary" : "default"}
                     onClick={toggleComplete}
                     disabled={updating}
-                    className="shrink-0"
+                    className="w-full shrink-0 justify-center sm:w-auto"
                   >
                     {updating ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -234,19 +234,25 @@ export function VideoLessonPlayer({
                 {prevLesson ? (
                   <Link
                     href={`/courses/${encodeURIComponent(courseToken)}/lessons/${encodeURIComponent(prevLesson.token)}`}
-                    className={cn(buttonVariants({ variant: "outline" }))}
+                    className={cn(
+                      buttonVariants({ variant: "outline" }),
+                      "w-full justify-center sm:w-auto"
+                    )}
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Previous Lesson
                   </Link>
                 ) : (
-                  <span />
+                  <span className="hidden sm:inline" />
                 )}
 
                 {nextLesson ? (
                   <Link
                     href={`/courses/${encodeURIComponent(courseToken)}/lessons/${encodeURIComponent(nextLesson.token)}`}
-                    className={cn(buttonVariants({ variant: "default" }))}
+                    className={cn(
+                      buttonVariants({ variant: "default" }),
+                      "w-full justify-center sm:w-auto"
+                    )}
                   >
                     Next Lesson
                     <ArrowRight className="h-4 w-4" />

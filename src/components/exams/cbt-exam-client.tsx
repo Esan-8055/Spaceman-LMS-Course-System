@@ -7,9 +7,11 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  LayoutGrid,
   Loader2,
   Send,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { StudentQuestionDTO } from "@/services/exams";
@@ -51,11 +53,11 @@ function getPaletteState(ans?: StudentAnswerState): PaletteState {
 }
 
 const PALETTE_STYLES: Record<PaletteState, string> = {
-  not_visited: "bg-[#F2F6FA] text-[#0F172A] border-[#D8E2EE] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]",
-  not_answered: "bg-red-500 text-white border-red-600 shadow-[0_4px_10px_-4px_rgba(239,68,68,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)]",
-  answered: "bg-emerald-600 text-white border-emerald-700 shadow-[0_4px_10px_-4px_rgba(5,150,105,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)]",
-  marked: "bg-violet-600 text-white border-violet-700 shadow-[0_4px_10px_-4px_rgba(124,58,237,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)]",
-  answered_marked: "bg-indigo-700 text-white border-indigo-800 ring-2 ring-emerald-400 shadow-[0_4px_10px_-4px_rgba(67,56,202,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)]",
+  not_visited: "bg-slate-100 text-slate-700 border-slate-200",
+  not_answered: "bg-red-500 text-white border-red-600",
+  answered: "bg-emerald-600 text-white border-emerald-700",
+  marked: "bg-violet-600 text-white border-violet-700",
+  answered_marked: "bg-indigo-700 text-white border-indigo-800 ring-2 ring-emerald-400",
 };
 
 export function CbtExamClient({
@@ -85,6 +87,7 @@ export function CbtExamClient({
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
   const enteredAtRef = useRef<number>(0);
   const autoSubmittedRef = useRef(false);
 
@@ -312,7 +315,7 @@ export function CbtExamClient({
   const lowTime = remainingMs < 5 * 60 * 1000;
 
   return (
-    <div className="min-h-screen bg-[#F9FBFD] clay-canvas">
+    <div className="min-h-screen bg-[#FAF8F5] clay-canvas">
       {/* Fixed Exam Topbar */}
       <header className="sticky top-0 z-30 border-b border-white/10 clay-navy text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -335,15 +338,26 @@ export function CbtExamClient({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setMobilePaletteOpen(true)}
+              aria-label="Open question palette"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 lg:hidden"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>
+                {currentIdx + 1}/{questions.length}
+              </span>
+            </button>
             <div
               className={cn(
-                "flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-sm font-bold",
+                "flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 font-mono text-xs font-bold sm:px-3 sm:text-sm",
                 lowTime ? "bg-red-600 text-white" : "bg-white/10 text-white"
               )}
               aria-live="polite"
             >
-              <Clock className="h-4 w-4" />
+              <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               {formatTimer(remainingMs)}
             </div>
             <Button
@@ -354,7 +368,7 @@ export function CbtExamClient({
               className="bg-[#2457D6] hover:bg-[#1D46B0]"
             >
               <Send className="h-3.5 w-3.5" />
-              Submit
+              <span className="hidden sm:inline">Submit</span>
             </Button>
           </div>
         </div>
@@ -378,7 +392,7 @@ export function CbtExamClient({
                       "rounded-2xl px-3.5 py-1.5 text-xs font-semibold transition-all",
                       active
                         ? "bg-[#2457D6] text-white shadow-[0_8px_18px_-6px_rgba(36,87,214,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)]"
-                        : "border border-[#DCE5F0] bg-white text-[#0F172A] shadow-xs hover:bg-[#F2F6FA]"
+                        : "border border-[#E5DFD5] bg-[#FDFCFA] text-[#101A36] shadow-xs hover:bg-[#F4F0E8]"
                     )}
                   >
                     {sk === "general" ? "General" : `Part ${sk}`}
@@ -390,9 +404,9 @@ export function CbtExamClient({
 
           {currentQuestion ? (
             <Card className="p-5 sm:p-7 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3EAF2] pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-lg bg-[#ECF3FF] px-2.5 py-1 text-xs font-bold text-[#2457D6]">
+                  <span className="rounded-lg bg-[#EEF3FF] px-2.5 py-1 text-xs font-bold text-[#2457D6]">
                     Question {currentIdx + 1} of {questions.length}
                   </span>
                   <span className="text-xs font-medium text-slate-500">
@@ -410,7 +424,7 @@ export function CbtExamClient({
                 </span>
               </div>
 
-              <p className="text-base leading-relaxed font-medium text-[#0F172A] whitespace-pre-line">
+              <p className="text-base leading-relaxed font-medium text-[#101A36] whitespace-pre-line">
                 {currentQuestion.prompt}
               </p>
 
@@ -426,16 +440,16 @@ export function CbtExamClient({
                       className={cn(
                         "flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left text-sm transition-all",
                         selected
-                          ? "border-[#2457D6] bg-[#ECF3FF] text-[#0F172A] ring-1 ring-[#2457D6] shadow-[0_6px_16px_-8px_rgba(36,87,214,0.28)]"
-                          : "border-[#DCE5F0] bg-white text-slate-700 hover:border-[#C5D5E8] hover:bg-[#F4F8FC]"
+                          ? "border-[#2457D6] bg-[#EEF3FF] text-[#101A36] ring-1 ring-[#2457D6] shadow-[0_6px_16px_-8px_rgba(36,87,214,0.28)]"
+                          : "border-[#E5DFD5] bg-[#FDFCFA] text-slate-700 hover:border-[#D7CFC2] hover:bg-[#F7F4EE]"
                       )}
                     >
                       <span
                         className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border text-xs font-bold",
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold",
                           selected
                             ? "border-[#2457D6] bg-[#2457D6] text-white"
-                            : "border-[#D8E2EE] bg-[#F2F6FA] text-[#0F172A]"
+                            : "border-slate-300 bg-slate-50 text-slate-600"
                         )}
                       >
                         {opt.id}
@@ -446,26 +460,28 @@ export function CbtExamClient({
                 })}
               </div>
 
-              {/* Action Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#E3EAF2] pt-5">
-                <div className="flex flex-wrap gap-2">
+              {/* Action Bar (Sticky thumb bar on mobile, inline on lg+) */}
+              <div className="sticky bottom-0 z-20 -mx-5 -mb-5 flex flex-col gap-2.5 border-t border-[#E3EAF2] bg-white/95 px-4 py-3 backdrop-blur-md sm:-mx-7 sm:-mb-7 sm:px-7 lg:static lg:mx-0 lg:mb-0 lg:flex-row lg:items-center lg:justify-between lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-5 lg:backdrop-blur-none">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={clearResponse}
+                    className="flex-1 sm:flex-initial"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Clear Response
+                    Clear
                   </Button>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => saveAndAdvance(true)}
+                    className="flex-1 sm:flex-initial"
                   >
                     <Flag className="h-3.5 w-3.5" />
-                    Mark for Review &amp; Next
+                    Review &amp; Next
                   </Button>
                 </div>
 
@@ -476,6 +492,7 @@ export function CbtExamClient({
                     size="sm"
                     disabled={currentIdx === 0}
                     onClick={() => navigateTo(currentIdx - 1)}
+                    className="flex-1 lg:flex-initial"
                   >
                     Previous
                   </Button>
@@ -483,6 +500,7 @@ export function CbtExamClient({
                     type="button"
                     size="sm"
                     onClick={() => saveAndAdvance(false)}
+                    className="flex-1 lg:flex-initial"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {currentIdx === questions.length - 1 ? "Save" : "Save & Next"}
@@ -518,7 +536,7 @@ export function CbtExamClient({
                   Ans &amp; Review ({stats.answered_marked})
                 </span>
                 <span className="flex items-center gap-1.5 col-span-2">
-                  <span className="h-4 w-4 rounded border border-[#D8E2EE] bg-[#F2F6FA]" />
+                  <span className="h-4 w-4 rounded border border-slate-300 bg-slate-100" />
                   Not Visited ({stats.not_visited})
                 </span>
               </div>
@@ -558,6 +576,82 @@ export function CbtExamClient({
         </div>
       </div>
 
+      {/* Mobile Question Palette Drawer (< lg) */}
+      {mobilePaletteOpen ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#101A36]/55 backdrop-blur-xs sm:items-center sm:p-4 lg:hidden">
+          <div className="w-full max-w-md rounded-t-3xl border border-[#E3EAF2] bg-white p-5 shadow-2xl sm:rounded-3xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#101A36]">
+                Question Palette ({currentIdx + 1}/{questions.length})
+              </h2>
+              <button
+                type="button"
+                aria-label="Close question palette"
+                onClick={() => setMobilePaletteOpen(false)}
+                className="rounded-xl p-1.5 text-slate-500 hover:bg-[#F2F6FA] hover:text-[#0F172A]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+              <span className="flex items-center gap-1.5">
+                <span className="h-3.5 w-3.5 rounded bg-emerald-600" />
+                Answered ({stats.answered})
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-3.5 w-3.5 rounded bg-red-500" />
+                Not Answered ({stats.not_answered})
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-3.5 w-3.5 rounded bg-violet-600" />
+                Review ({stats.marked})
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-3.5 w-3.5 rounded border border-[#D8E2EE] bg-[#F2F6FA]" />
+                Not Visited ({stats.not_visited})
+              </span>
+            </div>
+
+            <div className="grid max-h-[45dvh] grid-cols-5 gap-2 overflow-y-auto pr-1">
+              {questions.map((q, idx) => {
+                const state = getPaletteState(answers[q.questionId]);
+                const active = idx === currentIdx;
+                return (
+                  <button
+                    key={q.questionId}
+                    type="button"
+                    onClick={() => {
+                      navigateTo(idx);
+                      setMobilePaletteOpen(false);
+                    }}
+                    className={cn(
+                      "flex h-10 items-center justify-center rounded-xl border text-xs font-bold transition-transform",
+                      PALETTE_STYLES[state],
+                      active && "ring-2 ring-[#2457D6] ring-offset-1"
+                    )}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => {
+                setMobilePaletteOpen(false);
+                setConfirmOpen(true);
+              }}
+              disabled={submitting}
+            >
+              Final Submit Exam
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Submit Confirmation Modal */}
       {confirmOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#101A36]/60 p-4 backdrop-blur-xs">
@@ -582,7 +676,7 @@ export function CbtExamClient({
               <div className="rounded-xl bg-violet-50 p-3 text-violet-800">
                 Marked for Review: <strong>{stats.marked + stats.answered_marked}</strong>
               </div>
-              <div className="rounded-2xl bg-[#F2F6FA] p-3 text-slate-700 shadow-[inset_0_1px_3px_rgba(15,23,42,0.05)]">
+              <div className="rounded-xl bg-slate-100 p-3 text-slate-700">
                 Not Visited: <strong>{stats.not_visited}</strong>
               </div>
             </div>

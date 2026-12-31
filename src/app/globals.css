@@ -388,6 +388,155 @@ body {
   animation: testimonial-spotlight-in 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ============================================================
+   Spaceman Favicon Orbital Loading Animations
+   ============================================================ */
+@keyframes spaceman-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spaceman-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes spaceman-emblem-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.025);
+  }
+}
+
+@keyframes spaceman-s-trace {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.72;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0.72;
+  }
+}
+
+@keyframes spaceman-dot-beacon {
+  0%,
+  100% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+@keyframes spaceman-orbit-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.85;
+  }
+}
+
+@keyframes spaceman-loading-beam {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.spaceman-orbit-cw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spaceman-orbit-cw 3.6s linear infinite;
+}
+
+.spaceman-orbit-ccw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spaceman-orbit-ccw 6.2s linear infinite;
+}
+
+.spaceman-emblem-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spaceman-emblem-float 2.8s ease-in-out infinite;
+}
+
+.spaceman-s-trace {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: spaceman-s-trace 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.spaceman-dot-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spaceman-dot-beacon 1.8s ease-in-out infinite;
+}
+
+.spaceman-orbit-pulse {
+  animation: spaceman-orbit-pulse 2.6s ease-in-out infinite;
+}
+
+.spaceman-loading-beam {
+  animation: spaceman-loading-beam 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes spaceman-google-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spaceman-google-dash {
+  0% {
+    stroke-dasharray: 4 100;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 72 100;
+    stroke-dashoffset: -22;
+  }
+  100% {
+    stroke-dasharray: 4 100;
+    stroke-dashoffset: -96;
+  }
+}
+
+.spaceman-google-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spaceman-google-rotate 1.85s linear infinite;
+}
+
+.spaceman-google-arc {
+  animation: spaceman-google-dash 1.45s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -404,9 +553,28 @@ body {
   .streak-flame-outer,
   .streak-flame-inner,
   .streak-ember,
-  .level-ring-shimmer {
+  .level-ring-shimmer,
+  .spaceman-orbit-cw,
+  .spaceman-orbit-ccw,
+  .spaceman-emblem-float,
+  .spaceman-s-trace,
+  .spaceman-dot-beacon,
+  .spaceman-orbit-pulse,
+  .spaceman-loading-beam,
+  .spaceman-google-ring,
+  .spaceman-google-arc {
     animation: none !important;
     transform: none !important;
+  }
+
+  .spaceman-google-arc {
+    stroke-dasharray: 70 100 !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .spaceman-s-trace {
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
   }
 
   .hero-eyelid {

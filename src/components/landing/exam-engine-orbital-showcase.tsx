@@ -490,6 +490,70 @@ export function ExamEngineOrbitalShowcase() {
                   </div>
                 </div>
 
+                {/* Mobile (< sm): Full-Width Interactive Active Exam Mode Card (no tiny fan overflow) */}
+                {(() => {
+                  const activeCard = EXAM_MODE_CARDS[activeIndex] ?? EXAM_MODE_CARDS[0];
+                  const ActiveIcon = activeCard.icon;
+                  const isLightText = activeCard.textTone === "light";
+                  return (
+                    <div className="sm:hidden">
+                      <div
+                        className={cn(
+                          "rounded-3xl border border-white/80 p-5 shadow-[0_18px_36px_-16px_rgba(15,23,42,0.2)] transition-all duration-300",
+                          activeCard.cardSurface
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={cn(
+                              "font-mono text-xs font-bold tracking-wider",
+                              isLightText ? "text-white/80" : "text-[#2457D6]"
+                            )}
+                          >
+                            {String(activeIndex + 1).padStart(2, "0")} /{" "}
+                            {String(ORB_COUNT).padStart(2, "0")}
+                          </span>
+                          <span
+                            className={cn(
+                              "flex h-9 w-9 items-center justify-center rounded-xl",
+                              isLightText
+                                ? "bg-white/15 text-white"
+                                : "bg-[#101A36] text-white"
+                            )}
+                          >
+                            <ActiveIcon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                        </div>
+                        <h3 className="mt-3 text-lg font-extrabold tracking-tight">
+                          {activeCard.title}
+                        </h3>
+                        <p
+                          className={cn(
+                            "mt-1.5 text-sm leading-relaxed",
+                            isLightText ? "text-white/85" : "text-slate-600"
+                          )}
+                        >
+                          {activeCard.description}
+                        </p>
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          {activeCard.chips.map((chip) => (
+                            <span
+                              key={chip.label}
+                              className={cn(
+                                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                                chip.className
+                              )}
+                            >
+                              {chip.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="hidden sm:block">
                 <BounceCards
                   items={EXAM_MODE_CARDS.map((card, idx): BounceCardItem => {
                     const Icon = card.icon;
@@ -580,6 +644,7 @@ export function ExamEngineOrbitalShowcase() {
                   enableHover
                   reducedMotion={reducedMotion}
                 />
+                </div>
 
                 {/* Deck Progress Dots */}
                 <div

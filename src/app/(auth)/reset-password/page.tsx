@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SpacemanLoader } from "@/components/shared/spaceman-loader";
 
 export default function ResetPasswordPage() {
   return (
@@ -21,7 +21,14 @@ export default function ResetPasswordPage() {
         </p>
       }
     >
-      <Suspense fallback={<Skeleton className="h-44 w-full rounded-xl" />}>
+      <Suspense
+        fallback={
+          <SpacemanLoader
+            variant="compact"
+            label="Preparing password reset..."
+          />
+        }
+      >
         <ResetPasswordForm />
       </Suspense>
     </AuthShell>

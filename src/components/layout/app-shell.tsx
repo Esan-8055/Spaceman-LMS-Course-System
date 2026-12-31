@@ -307,7 +307,7 @@ export function AppShell({
     return () => controller.abort();
   }, [navbarData]);
 
-  // Outside click and Escape key close any open navbar popover
+  // Outside click and Escape key close any open navbar popover or mobile drawer
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
       if (
@@ -320,6 +320,7 @@ export function AppShell({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpenPopover(null);
+        setDrawerOpen(false);
       }
     }
     document.addEventListener("mousedown", handleOutsideClick);
@@ -329,6 +330,16 @@ export function AppShell({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
+
+  // Lock background scroll while mobile navigation drawer is open
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [drawerOpen]);
 
   const effectiveSummary = navbarData ?? remoteNavbarData;
   const effectiveStreakCount =
@@ -371,15 +382,36 @@ export function AppShell({
     [upcomingExams]
   );
 
-  const filteredItems = useMemo(() => {
+  const drawerFilteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return items.slice(0, 6);
+    if (!q) return items;
     return items.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.href.toLowerCase().includes(q)
     );
   }, [items, searchQuery]);
+
+  const mobileBottomItems = useMemo(() => {
+    const preferredHrefs = [
+      "/dashboard",
+      "/courses",
+      "/exams",
+      "/results",
+      "/faculty",
+      "/faculty/courses",
+      "/faculty/lessons",
+      "/faculty/doubts",
+      "/admin",
+      "/admin/students",
+      "/admin/courses",
+      "/admin/exams",
+    ];
+    const picked = preferredHrefs
+      .map((href) => items.find((item) => item.href === href))
+      .filter((item): item is SidebarNavItem => Boolean(item));
+    return (picked.length >= 4 ? picked : items).slice(0, 4);
+  }, [items]);
 
   const markAnnouncementsSeen = () => {
     if (announcements.length === 0) return;
@@ -420,59 +452,75 @@ export function AppShell({
       href !== "/dashboard" &&
       pathname.startsWith(href));
 
-  const renderLinks = (onNavigate?: () => void) => (
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return items.slice(0, 6);
+    return items.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.href.toLowerCase().includes(q)
+    );
+  }, [items, searchQuery]);
+
+  const renderLinks = (onNavigate?: () => void, linkList: SidebarNavItem[] = items) => (
     <nav
       aria-label={`${roleLabel} navigation`}
-      className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
+      className="flex-1 space-y-1 overflow-y-auto px-3 py-3"
     >
-      {items.map((item) => {
-        const Icon = ICONS[item.icon];
-        const isActive = isNavItemActive(item.href);
+      {linkList.length === 0 ? (
+        <p className="px-3 py-4 text-center text-xs text-slate-500">
+          No matching sections.
+        </p>
+      ) : (
+        linkList.map((item) => {
+          const Icon = ICONS[item.icon];
+          const isActive = isNavItemActive(item.href);
 
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            className={cn(
-              "group relative flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
-              isActive
-                ? "bg-[#EEF2FF] text-[#2457D6] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
-                : "text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-            )}
-          >
-            {isActive ? (
-              <span
-                aria-hidden="true"
-                className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-[#2457D6] to-[#3B1DF7]"
-              />
-            ) : null}
-            <span className="flex min-w-0 items-center gap-3">
-              <Icon
-                className={cn(
-                  "h-4 w-4 shrink-0 transition-colors",
-                  isActive
-                    ? "text-[#3B1DF7]"
-                    : "text-slate-400 group-hover:text-[#2457D6]"
-                )}
-              />
-              <span className="truncate">{item.label}</span>
-            </span>
-            {item.badge ? (
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                  isActive
-                    ? "bg-white text-[#2457D6] shadow-xs"
-                    : "bg-[#E6FAFC] text-[#0891B2]"
-                )}
-              >
-                {item.badge}
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onNavigate}
+              className={cn(
+                "group relative flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
+                isActive
+                  ? "bg-[#EEF2FF] text-[#2457D6] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                  : "text-slate-600 hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+              )}
+            >
+              {isActive ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-[#2457D6] to-[#3B1DF7]"
+                />
+              ) : null}
+              <span className="flex min-w-0 items-center gap-3">
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    isActive
+                      ? "text-[#3B1DF7]"
+                      : "text-slate-400 group-hover:text-[#2457D6]"
+                  )}
+                />
+                <span className="truncate">{item.label}</span>
               </span>
-            ) : null}
-          </Link>
-        );
-      })}
+              {item.badge ? (
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                    isActive
+                      ? "bg-white text-[#2457D6] shadow-xs"
+                      : "bg-[#E6FAFC] text-[#0891B2]"
+                  )}
+                >
+                  {item.badge}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })
+      )}
     </nav>
   );
 
@@ -652,13 +700,71 @@ export function AppShell({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="px-4 pt-4 pb-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E3FA] bg-[#ECF3FF] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#2457D6]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#06D6E0]" />
-                {roleLabel}
-              </span>
+            <div className="space-y-3 px-4 pt-3 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E3FA] bg-[#ECF3FF] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#2457D6]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#06D6E0]" />
+                  {roleLabel}
+                </span>
+                {showStreakPill ? (
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                      (effectiveStreakCount ?? 0) > 0
+                        ? "border-orange-200/80 bg-gradient-to-r from-amber-50 to-orange-50 text-orange-700"
+                        : "border-[#E6ECF5] bg-[#F8FAFC] text-slate-500"
+                    )}
+                  >
+                    <CompactStreakFlame active={(effectiveStreakCount ?? 0) > 0} />
+                    <span>{effectiveStreakCount}d</span>
+                  </span>
+                ) : null}
+              </div>
+
+              {showAvatarPill ? (
+                <div className="flex items-center gap-2.5 rounded-2xl border border-[#E6ECF5] bg-[#F8FAFC] p-2.5">
+                  <CompactHeaderAvatar
+                    seed={effectiveSeed}
+                    xp={effectiveTotalXp ?? 0}
+                  />
+                  <div className="min-w-0 flex-1 leading-tight">
+                    {effectiveDisplayName ? (
+                      <p className="truncate text-xs font-semibold text-[#0F172A]">
+                        {effectiveDisplayName}
+                      </p>
+                    ) : null}
+                    {typeof effectiveTotalXp === "number" ? (
+                      <p className="mt-0.5 text-[11px] font-medium text-[#2457D6]">
+                        Lv.{levelInfo.level} · {levelInfo.safeXp} XP
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter sections..."
+                  aria-label="Filter drawer navigation"
+                  className="h-9 w-full rounded-xl border border-[#E6ECF5] bg-[#F8FAFC] pl-8 pr-7 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#2457D6] focus:bg-white focus:outline-none"
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Clear filter"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2 rounded-full p-0.5 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
             </div>
-            {renderLinks(() => setDrawerOpen(false))}
+            {renderLinks(() => setDrawerOpen(false), drawerFilteredItems)}
             {sidebarFooter(() => setDrawerOpen(false))}
           </aside>
         </div>
@@ -666,8 +772,13 @@ export function AppShell({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-[#E6ECF5] bg-white/90 px-4 py-2 backdrop-blur-xl shadow-[0_6px_22px_-16px_rgba(15,23,42,0.08)] sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-[#E6ECF5] px-3 py-2 shadow-[0_6px_22px_-16px_rgba(15,23,42,0.08)] sm:px-6 lg:px-8">
+          {/* Separate backdrop layer avoids creating a fixed-position containing block for mobile popovers */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-white/92 backdrop-blur-xl"
+          />
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -790,7 +901,7 @@ export function AppShell({
                 <div
                   role="dialog"
                   aria-label="Subscription status"
-                  className="absolute right-0 mt-2 w-[min(92vw,310px)] rounded-2xl border border-[#E6ECF5] bg-white p-4 shadow-[0_22px_48px_-16px_rgba(15,23,42,0.2)]"
+                  className="fixed inset-x-3 top-[4.25rem] z-50 mx-auto max-w-[360px] rounded-2xl border border-[#E6ECF5] bg-white p-4 shadow-[0_22px_48px_-16px_rgba(15,23,42,0.22)] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[310px]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -952,7 +1063,7 @@ export function AppShell({
                 <div
                   role="dialog"
                   aria-label="Study streak and exam calendar"
-                  className="absolute right-0 mt-2 max-h-[82vh] w-[min(94vw,375px)] overflow-y-auto rounded-2xl border border-[#E6ECF5] bg-white p-1.5 shadow-[0_24px_54px_-16px_rgba(15,23,42,0.24)]"
+                  className="fixed inset-x-3 top-[4.25rem] z-50 mx-auto max-h-[80dvh] max-w-[380px] overflow-y-auto rounded-2xl border border-[#E6ECF5] bg-white p-1.5 shadow-[0_24px_54px_-16px_rgba(15,23,42,0.24)] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:max-h-[82vh] sm:w-[375px]"
                 >
                   <StudyCalendarWidget
                     activeStudyDates={activeStudyDates}
@@ -998,7 +1109,7 @@ export function AppShell({
                 <div
                   role="dialog"
                   aria-label="Academy announcements"
-                  className="absolute right-0 mt-2 w-[min(92vw,350px)] rounded-2xl border border-[#E6ECF5] bg-white p-4 shadow-[0_22px_48px_-16px_rgba(15,23,42,0.2)]"
+                  className="fixed inset-x-3 top-[4.25rem] z-50 mx-auto max-w-[370px] rounded-2xl border border-[#E6ECF5] bg-white p-4 shadow-[0_22px_48px_-16px_rgba(15,23,42,0.22)] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[350px]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -1074,12 +1185,12 @@ export function AppShell({
               ) : null}
             </div>
 
-            {/* Compact Animated Streak Flame Pill */}
+            {/* Compact Animated Streak Flame Pill (Desktop/Tablet header; visible in Mobile Drawer too) */}
             {showStreakPill ? (
               <div
                 title={`${effectiveStreakCount} day learning streak`}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
                   (effectiveStreakCount ?? 0) > 0
                     ? "border-orange-200/80 bg-gradient-to-r from-amber-50 to-orange-50 text-orange-700"
                     : "border-[#E6ECF5] bg-[#F8FAFC] text-slate-500"
@@ -1092,12 +1203,12 @@ export function AppShell({
 
             {/* Compact Gamified Avatar & XP Pill */}
             {showAvatarPill ? (
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#E6ECF5] bg-[#F8FAFC] py-0.5 pl-1 pr-2.5">
+              <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#E6ECF5] bg-[#F8FAFC] py-0.5 pl-1 pr-2.5">
                 <CompactHeaderAvatar
                   seed={effectiveSeed}
                   xp={effectiveTotalXp ?? 0}
                 />
-                <div className="hidden flex-col leading-tight sm:flex">
+                <div className="hidden flex-col leading-tight md:flex">
                   {effectiveDisplayName ? (
                     <span className="max-w-[110px] truncate text-xs font-semibold text-[#0F172A]">
                       {effectiveDisplayName}
@@ -1119,9 +1230,63 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        {/* Mobile tap-away backdrop for active header popovers */}
+        {openPopover && openPopover !== "search" ? (
+          <div
+            aria-hidden="true"
+            onClick={() => setOpenPopover(null)}
+            className="fixed inset-0 top-16 z-20 bg-[#0F172A]/15 backdrop-blur-[1px] sm:hidden"
+          />
+        ) : null}
+
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
           {children}
         </main>
+
+        {/* Interactive Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E6ECF5] bg-white/95 px-2 py-1.5 backdrop-blur-xl shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.14)] lg:hidden"
+          style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}
+        >
+          <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
+            {mobileBottomItems.map((item) => {
+              const Icon = ICONS[item.icon];
+              const isActive = isNavItemActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors",
+                    isActive
+                      ? "bg-[#EEF2FF] text-[#2457D6] font-semibold"
+                      : "text-slate-500 hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      isActive ? "text-[#3B1DF7]" : "text-slate-400"
+                    )}
+                  />
+                  <span className="max-w-full truncate">
+                    {item.label.split(" ")[0]}
+                  </span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open all navigation sections"
+              className="flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium text-slate-500 transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+            >
+              <Menu className="h-4 w-4 shrink-0 text-slate-400" />
+              <span>More</span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );
