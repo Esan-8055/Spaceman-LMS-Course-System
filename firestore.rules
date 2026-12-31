@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// Spaceman Academy LMS — Least-Privilege Firestore Security Rules (Sprint 2)
+// Critical invariants:
+// - Users can never read other users' private profiles, progress, attempts, or payments.
+// - Users can never change their own role, status, XP, streak, or subscription.
+// - questionKeys, paymentWebhookEvents, rateLimits are strictly Admin SDK only.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() && request.auth.token.role != null
+        ? request.auth.token.role
+        : 'guest';
+    }
+
+    function isSuperAdmin() {
+      return role() == 'super_admin';
+    }
+
+    function isFaculty() {
+      return role() == 'faculty';
+    }
+
+    function isStaff() {
+      return isSuperAdmin() || isFaculty();
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ─── Strictly Server-Only Collections (Admin SDK only) ───
+    match /questionKeys/{questionId} {
+      allow read, write: if false;
+    }
+
+    match /paymentWebhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /rateLimits/{key} {
+      allow read, write: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // ─── User Profiles ───
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow create: if false; // Created strictly via server /api/auth/register
+      allow update: if isOwner(uid)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.totalXp == resource.data.totalXp
+        && request.resource.data.streakCount == resource.data.streakCount
+        && request.resource.data.longestStreak == resource.data.longestStreak
+        && request.resource.data.activeSubscriptionId == resource.data.activeSubscriptionId
+        && request.resource.data.assignedCourseIds == resource.data.assignedCourseIds
+        && request.resource.data.assignedUnitIds == resource.data.assignedUnitIds;
+      allow delete: if isSuperAdmin();
+    }
+
+    // ─── Courses, Units, Lessons ───
+    match /courses/{courseId} {
+      allow read: if resource.data.isPublished == true || isStaff();
+      allow write: if isSuperAdmin();
+    }
+
+    match /units/{unitId} {
+      allow read: if resource.data.isPublished == true || isStaff();
+      allow write: if isSuperAdmin();
+    }
+
+    match /lessons/{lessonId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.isPublished == true);
+      allow write: if isSuperAdmin();
+    }
+
+    match /lessonProgress/{uid}/items/{lessonId} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow write: if false; // Written strictly via server API
+    }
+
+    // ─── Enrollments, Plans, Subscriptions, Payments ───
+    match /courseEnrollments/{enrollmentId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /subscriptionPlans/{planId} {
+      allow read: if resource.data.isActive == true || isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    match /subscriptions/{subscriptionId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // ─── Exams & Results (No direct client write; keys separated) ───
+    match /exams/{examId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.isPublished == true);
+      allow write: if isSuperAdmin();
+    }
+
+    match /examAttempts/{attemptId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /examResults/{resultId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // ─── Gamification ───
+    match /xpLedger/{entryId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /leaderboardScores/{periodKey}/entries/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /achievements/{achievementId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    match /studentAchievements/{uid}/items/{achievementId} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow write: if false;
+    }
+
+    // ─── Announcements & Study Materials ───
+    match /announcements/{announcementId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    match /studyMaterials/{materialId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.isPublished == true);
+      allow write: if isSuperAdmin();
+    }
+
+    // ─── Default Deny ───
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
